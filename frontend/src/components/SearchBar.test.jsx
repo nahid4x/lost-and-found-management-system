@@ -1,5 +1,5 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import SearchBar, { defaultRange } from './SearchBar.jsx';
 
 vi.mock('react-i18next', async (orig) => ({ ...(await orig()), useTranslation: () => ({ t: (k, o) => (o?.value ? `${o.value} km` : k) }) }));
@@ -10,12 +10,12 @@ const NOW = new Date(2026, 10, 26, 12);
 const DEF = { from: '2026-10-26', to: '2026-11-26' };
 const freezeDate = () => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(NOW); };
 
+const mkProps = () => ({ q: '', setQ: vi.fn(), set: vi.fn(), locate: vi.fn(), clearLocation: vi.fn(), clearAll: vi.fn() });
 const setup = (f = base, q = '') => {
-  const p = { q, setQ: vi.fn(), f, set: vi.fn(), locate: vi.fn(), clearLocation: vi.fn(), clearAll: vi.fn() };
+  const p = { ...mkProps(), q, f };
   render(<SearchBar {...p} />);
   return p;
 };
-const filter = (name) => screen.getByRole('button', { name: new RegExp(name) });
 
 afterEach(() => vi.useRealTimers());
 
@@ -39,26 +39,25 @@ describe('SearchBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'items.clear' }));
     expect(p.setQ).toHaveBeenCalledWith('');
   });
-  it('shows the category options only after the button is pressed, and closes after picking one', () => {
-    const p = setup();
-    expect(screen.queryByRole('button', { name: 'cat.wallet' })).toBeNull();
-    fireEvent.click(filter('items.allCategories'));
-    fireEvent.click(screen.getByRole('button', { name: 'cat.wallet' }));
-    expect(p.set).toHaveBeenCalledWith('category', 'wallet');
-    expect(screen.queryByRole('button', { name: 'cat.wallet' })).toBeNull();
-  });
-  it('shows the chosen category on the button and lets All categories reset it', () => {
-    const p = setup({ ...base, category: 'keys' });
-    fireEvent.click(filter('cat.keys'));
-    fireEvent.click(screen.getAllByRole('button', { name: 'items.allCategories' })[0]);
-    expect(p.set).toHaveBeenCalledWith('category', '');
-  });
-  it('closes the open panel on Escape', () => {
-    setup();
-    fireEvent.click(filter('items.allCategories'));
-    expect(screen.getByRole('button', { name: 'cat.keys' })).toBeTruthy();
-    fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByRole('button', { name: 'cat.keys' })).toBeNull();
+
+  describe('category', () => {
+    it('is a dropdown that lists every category', () => {
+      setup();
+      const sel = screen.getByLabelText('items.category');
+      expect(sel.tagName).toBe('SELECT');
+      expect(sel.querySelector('option[value="wallet"]')).toBeTruthy();
+    });
+    it('sets the category when one is picked', () => {
+      const p = setup();
+      fireEvent.change(screen.getByLabelText('items.category'), { target: { value: 'wallet' } });
+      expect(p.set).toHaveBeenCalledWith('category', 'wallet');
+    });
+    it('shows the chosen category and lets All categories reset it', () => {
+      const p = setup({ ...base, category: 'keys' });
+      expect(screen.getByLabelText('items.category').value).toBe('keys');
+      fireEvent.change(screen.getByLabelText('items.category'), { target: { value: '' } });
+      expect(p.set).toHaveBeenCalledWith('category', '');
+    });
   });
 
   describe('dates', () => {
@@ -70,7 +69,7 @@ describe('SearchBar', () => {
     });
     it('fills last month to today when both dates are empty, one field at a time', () => {
       freezeDate();
-      const p = { q: '', setQ: vi.fn(), set: vi.fn(), locate: vi.fn(), clearLocation: vi.fn(), clearAll: vi.fn() };
+      const p = mkProps();
       const { rerender } = render(<SearchBar {...p} f={{ ...base }} />);
       expect(p.set).toHaveBeenCalledTimes(1);
       expect(p.set).toHaveBeenLastCalledWith('from', DEF.from);
@@ -100,21 +99,39 @@ describe('SearchBar', () => {
     });
   });
 
-  it('shows the radius choices before the location is on, and asks for the location', () => {
-    const p = setup();
-    fireEvent.click(filter('items.nearMe'));
-    fireEvent.click(screen.getByRole('button', { name: '25 km' }));
-    expect(p.set).toHaveBeenCalledWith('radiusKm', '25');
-    fireEvent.click(screen.getByRole('button', { name: /items.useLocation/ }));
-    expect(p.locate).toHaveBeenCalled();
-  });
-  it('picks a radius and turns the location off', () => {
-    const p = setup({ ...base, lat: '23.7', lng: '90.4', radiusKm: '5' });
-    fireEvent.click(filter('items.nearMe'));
-    fireEvent.click(screen.getByRole('button', { name: '25 km' }));
-    expect(p.set).toHaveBeenCalledWith('radiusKm', '25');
-    fireEvent.click(within(document.querySelector('.sbar-panel')).getByRole('button', { name: 'items.clear' }));
-    expect(p.clearLocation).toHaveBeenCalled();
+  describe('near me', () => {
+    it('is a dropdown with the radius choices', () => {
+      setup();
+      const sel = screen.getByLabelText('items.nearMe');
+      expect(sel.tagName).toBe('SELECT');
+      expect(sel.querySelectorAll('option').length).toBe(7);
+    });
+    it('saves the radius first, then asks for the location when it is off', () => {
+      const p = mkProps();
+      const { rerender } = render(<SearchBar {...p} f={{ ...base, from: DEF.from, to: DEF.to }} />);
+      fireEvent.change(screen.getByLabelText('items.nearMe'), { target: { value: '25' } });
+      expect(p.set).toHaveBeenCalledWith('radiusKm', '25');
+      expect(p.locate).not.toHaveBeenCalled();
+      rerender(<SearchBar {...p} f={{ ...base, from: DEF.from, to: DEF.to, radiusKm: '25' }} />);
+      expect(p.locate).toHaveBeenCalledTimes(1);
+    });
+    it('asks for the location straight away when that radius is already saved', () => {
+      const p = setup({ ...base, from: DEF.from, to: DEF.to, radiusKm: '5' });
+      fireEvent.change(screen.getByLabelText('items.nearMe'), { target: { value: '5' } });
+      expect(p.locate).toHaveBeenCalledTimes(1);
+    });
+    it('changes the radius while the location is on', () => {
+      const p = setup({ ...base, lat: '23.7', lng: '90.4', radiusKm: '5' });
+      expect(screen.getByLabelText('items.nearMe').value).toBe('5');
+      fireEvent.change(screen.getByLabelText('items.nearMe'), { target: { value: '25' } });
+      expect(p.set).toHaveBeenCalledWith('radiusKm', '25');
+      expect(p.locate).not.toHaveBeenCalled();
+    });
+    it('turns the location off when Near me is picked again', () => {
+      const p = setup({ ...base, lat: '23.7', lng: '90.4', radiusKm: '5' });
+      fireEvent.change(screen.getByLabelText('items.nearMe'), { target: { value: '' } });
+      expect(p.clearLocation).toHaveBeenCalled();
+    });
   });
 
   describe('Clear button', () => {
@@ -140,7 +157,7 @@ describe('SearchBar', () => {
     });
     it('puts the default dates back after the filters are cleared', () => {
       freezeDate();
-      const p = { q: '', setQ: vi.fn(), set: vi.fn(), locate: vi.fn(), clearLocation: vi.fn(), clearAll: vi.fn() };
+      const p = mkProps();
       const f = { ...base, category: 'keys', from: '2026-01-02', to: '2026-02-03' };
       const { rerender } = render(<SearchBar {...p} f={f} />);
       fireEvent.click(screen.getAllByRole('button', { name: /items.clear/ }).at(-1));
