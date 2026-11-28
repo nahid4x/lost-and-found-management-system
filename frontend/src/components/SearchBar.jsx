@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, X, MapPin, Tag, CalendarDays, ChevronDown } from 'lucide-react';
+import { Search, X, MapPin, Tag, CalendarDays } from 'lucide-react';
 import { CATEGORIES } from '../lib/util.js';
 import '../styles/searchbar.css';
 
@@ -19,34 +19,9 @@ export function defaultRange(today = new Date()) {
   return { from: iso(from), to: iso(today) };
 }
 
-/** A filter button that opens a small panel under it. Closes on an outside click or Escape. */
-function Filter({ icon, label, active, open, onToggle, onClose, wide, children }) {
-  const ref = useRef(null);
-  const id = useId();
-  useEffect(() => {
-    if (!open) return undefined;
-    const outside = (e) => { if (!ref.current?.contains(e.target)) onClose(); };
-    const esc = (e) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc); };
-  }, [open, onClose]);
-  return (
-    <div className="sbar-pop" ref={ref}>
-      <button type="button" className={`sbar-filter${active ? ' on' : ''}`} aria-haspopup="true" aria-expanded={open} aria-controls={id} onClick={onToggle}>
-        {icon}<span className="sbar-filter-t">{label}</span><ChevronDown size={15} className="sbar-caret" aria-hidden />
-      </button>
-      {open && <div id={id} className={`sbar-panel${wide ? ' wide' : ''}`}>{children}</div>}
-    </div>
-  );
-}
-
 /** Search box for the item lists, with category, From/To date and "near me" filters. */
 export default function SearchBar({ q, setQ, f, set, locate, clearLocation, clearAll }) {
   const { t } = useTranslation();
-  const [open, setOpen] = useState('');
-  const close = useCallback(() => setOpen(''), []);
-  const toggle = (k) => setOpen((o) => (o === k ? '' : k));
   const def = useMemo(() => defaultRange(), []);
 
   // Fill last month -> today whenever BOTH dates are empty: first load, after "Clear", and when
@@ -67,10 +42,29 @@ export default function SearchBar({ q, setQ, f, set, locate, clearLocation, clea
     else set('from', def.from);
   });
 
+  // Picking a radius while the location is off: save the radius first, then ask for the
+  // location on the next render (never two parent updates in the same pass).
+  const want = useRef('');
+  useEffect(() => {
+    if (want.current && String(f.radiusKm) === want.current) {
+      want.current = '';
+      locate();
+    }
+  });
+
   const radius = String(f.radiusKm || '10');
   const dateChanged = Boolean((f.from && f.from !== def.from) || (f.to && f.to !== def.to));
   const active = Boolean(f.category || f.lat || dateChanged);
   const catName = (k) => t(`cat.${k}`, { defaultValue: CATEGORIES.find((c) => c[0] === k)?.[1] ?? k });
+
+  const onNear = (e) => {
+    const v = e.target.value;
+    if (!v) { want.current = ''; clearLocation(); return; }
+    if (f.lat) { set('radiusKm', v); return; }
+    if (String(f.radiusKm) === v) { locate(); return; }
+    want.current = v;
+    set('radiusKm', v);
+  };
 
   return (
     <form className="sbar" role="search" aria-label={t('items.filters')} onSubmit={(e) => e.preventDefault()}>
@@ -81,14 +75,13 @@ export default function SearchBar({ q, setQ, f, set, locate, clearLocation, clea
       </div>
 
       <div className="sbar-filters">
-        <Filter icon={<Tag size={16} />} label={f.category ? catName(f.category) : t('items.allCategories')} active={Boolean(f.category)} open={open === 'cat'} onToggle={() => toggle('cat')} onClose={close} wide>
-          <div className="sbar-grid">
-            <button type="button" className="sbar-chip" aria-pressed={!f.category} onClick={() => { set('category', ''); close(); }}>{t('items.allCategories')}</button>
-            {CATEGORIES.map(([k]) => (
-              <button key={k} type="button" className="sbar-chip" aria-pressed={f.category === k} onClick={() => { set('category', k); close(); }}>{catName(k)}</button>
-            ))}
-          </div>
-        </Filter>
+        <div className="sbar-sel">
+          <Tag size={16} className="sbar-sel-ic" aria-hidden />
+          <select className="select" aria-label={t('items.category')} value={f.category} onChange={(e) => set('category', e.target.value)}>
+            <option value="">{t('items.allCategories')}</option>
+            {CATEGORIES.map(([k]) => <option key={k} value={k}>{catName(k)}</option>)}
+          </select>
+        </div>
 
         {[['from', 'items.fromDate'], ['to', 'items.toDate']].map(([k, label]) => (
           <label key={k} className="sbar-filter sbar-datef">
@@ -104,19 +97,15 @@ export default function SearchBar({ q, setQ, f, set, locate, clearLocation, clea
           </label>
         ))}
 
-        <Filter icon={<MapPin size={16} />} label={f.lat ? `${t('items.nearMe')} · ${t('items.km', { value: radius })}` : t('items.nearMe')} active={Boolean(f.lat)} open={open === 'near'} onToggle={() => toggle('near')} onClose={close}>
-          <p className="sbar-hint">{t('items.radius')}</p>
-          <div className="sbar-grid">
-            {RADII.map((r) => <button key={r} type="button" className="sbar-chip" aria-pressed={radius === String(r)} onClick={() => set('radiusKm', String(r))}>{t('items.km', { value: r })}</button>)}
-          </div>
-          {f.lat ? (
-            <button type="button" className="sbar-link" onClick={() => { clearLocation(); close(); }}>{t('items.clear')}</button>
-          ) : (
-            <button type="button" className="sbar-use" onClick={locate}><MapPin size={16} /> {t('items.useLocation')}</button>
-          )}
-        </Filter>
+        <div className="sbar-sel">
+          <MapPin size={16} className="sbar-sel-ic" aria-hidden />
+          <select className="select" aria-label={t('items.nearMe')} value={f.lat ? radius : ''} onChange={onNear}>
+            <option value="">{t('items.nearMe')}</option>
+            {RADII.map((r) => <option key={r} value={String(r)}>{t('items.nearMe')} · {t('items.km', { value: r })}</option>)}
+          </select>
+        </div>
 
-        {active && <button type="button" className="sbar-clear" onClick={() => { refill.current = true; clearAll(); close(); }}><X size={14} /> {t('items.clear')}</button>}
+        {active && <button type="button" className="sbar-clear" onClick={() => { refill.current = true; clearAll(); }}><X size={14} /> {t('items.clear')}</button>}
       </div>
     </form>
   );

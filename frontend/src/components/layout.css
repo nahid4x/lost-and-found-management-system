@@ -1938,3 +1938,22 @@ span.ico-row { display: inline-flex; flex-wrap: nowrap; }
   .sbar-panel.wide { width: 300px; }
   .sbar-panel.wide .sbar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* ===== Category + Near me: same dropdown style as the Report page ===== */
+.sbar-filters { align-items: center; }
+.sbar-sel {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.sbar-sel .select {
+  width: auto;
+  min-width: 190px;
+  padding-left: 40px;
+}
+.sbar-sel-ic {
+  position: absolute;
+  left: 15px;
+  z-index: 1;
+  pointer-events: none;
+  opacity: .85;
+}
