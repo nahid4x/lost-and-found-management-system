@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import { NavLink, Link, useNavigate } from "react-router-dom";
+import { NavLink, Link, useNavigate, useLocation } from "react-router-dom";
 import {
   Home, Search, Gift, MapPin, FileText, Handshake, MessageCircle, Settings,
-  User, LogOut, Heart, Shield,
+  User, LogOut, Heart, Shield, Menu, X,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../context/Auth.jsx";
@@ -110,9 +110,19 @@ export default function Layout({ children }) {
   const unread = live?.unreadNotifs ?? 0;
   const visibleLinks = links.filter((l) => (!l.auth || user) && (!l.admin || isAdmin));
 
+  const [navOpen, setNavOpen] = useState(false);
+  const location = useLocation();
+  useEffect(() => { setNavOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e) => { if (e.key === "Escape") setNavOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [navOpen]);
+
   return (
-    <div className="app-shell">
-      <aside className="fi-sidebar">
+    <div className={`app-shell${navOpen ? " nav-open" : ""}`}>
+      <aside className="fi-sidebar" id="fi-sidebar">
         <div className="fi-brand">
           <div className="fi-brand-logo"><img src="/logo.png" alt="FindIt" /></div>
           <div>
@@ -142,9 +152,20 @@ export default function Layout({ children }) {
         </div>
         <Footer />
       </aside>
+      <div className="fi-scrim" onClick={() => setNavOpen(false)} aria-hidden="true" />
 
       <div className="fi-main">
         <header className="fi-topbar">
+          <button
+            type="button"
+            className="fi-menu-btn"
+            onClick={() => setNavOpen((o) => !o)}
+            aria-label="Menu"
+            aria-expanded={navOpen}
+            aria-controls="fi-sidebar"
+          >
+            {navOpen ? <X size={22} /> : <Menu size={22} />}
+          </button>
           <span className="fi-topbar-note">A safer, kinder, more connected world</span>
           <button
             type="button"
