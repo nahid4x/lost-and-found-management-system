@@ -2024,4 +2024,47 @@ span.ico-row { display: inline-flex; flex-wrap: nowrap; }
 /* 6. Text */
 :root:not([data-theme="dark"]) .my-reports .muted {
   color: #64748B;
+}/* ===== Mobile: off-canvas sidebar + hamburger ===== */
+.fi-menu-btn { display: none; }
+.fi-scrim { display: none; }
+
+@media (max-width: 900px) {
+  .app-shell { grid-template-columns: 1fr; }
+
+  .app-shell .fi-sidebar {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: 260px;
+    max-width: 82vw;
+    height: 100dvh;
+    z-index: 200;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform .28s ease, visibility 0s linear .28s;
+  }
+  .app-shell.nav-open .fi-sidebar {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform .28s ease, visibility 0s;
+    box-shadow: 0 0 40px rgba(0, 0, 0, .5);
+  }
+  .app-shell.nav-open .fi-scrim {
+    display: block;
+    position: fixed; inset: 0;
+    z-index: 150;
+    background: rgba(0, 0, 0, .5);
+  }
+
+  .app-shell .fi-menu-btn {
+    display: grid;
+    place-items: center;
+    width: 44px; height: 44px;
+    margin-right: auto;
+    border-radius: 12px;
+    cursor: pointer;
+    color: var(--fi-text);
+    background: var(--glass-bg, var(--fi-card));
+    border: 1px solid var(--glass-border, var(--fi-border));
+  }
+  .fi-topbar { padding: 0 16px; }
 }
