@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation, Trans } from 'react-i18next';
 import { Glass, Field, Button, Reveal } from '../components/ui.jsx';
@@ -51,6 +51,7 @@ export default function AuthPages({ mode }) {
   const [codeInfo, setCodeInfo] = useState('');
   const [sending, setSending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const autoSent = useRef(false);
   const set = (k, fn = (v) => v) => (e) => setF((x) => ({ ...x, [k]: fn(e.target.value) }));
 
   // Old link flow: only when a token is actually present (no more empty-token calls).
@@ -59,6 +60,22 @@ export default function AuthPages({ mode }) {
     api.post('/auth/email/verify', { token }).then(() => setState('ok')).catch(() => setState('bad'));
   }, [mode, token]);
 
+  // Unverified user lands on the code screen: send a code once, unless one went out in the last minute
+  // (e.g. right after signup). Errors such as the backend cooldown are ignored; "Send new code" stays available.
+  useEffect(() => {
+    if (mode !== 'verify' || token || !user || user.emailVerified !== false || autoSent.current) return;
+    autoSent.current = true;
+    const key = `findit:otp-auto:${user.id ?? user._id ?? user.email}`;
+    try {
+      const last = Number(sessionStorage.getItem(key) || 0);
+      if (Date.now() - last < OTP_COOLDOWN_S * 1000) { setCooldown(Math.max(1, Math.ceil((OTP_COOLDOWN_S * 1000 - (Date.now() - last)) / 1000))); return; }
+      sessionStorage.setItem(key, String(Date.now()));
+    } catch { /* storage unavailable: fall through and try to send */ }
+    api.post('/auth/email/otp/send', {})
+      .then(() => { setCooldown(OTP_COOLDOWN_S); setCodeInfo(t('auth.codeSent', { email: user.email ?? t('auth.yourEmail') })); })
+      .catch(() => {});
+  }, [mode, token, user]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Resend countdown.
   useEffect(() => {
     if (cooldown <= 0) return undefined;
@@ -66,7 +83,10 @@ export default function AuthPages({ mode }) {
     return () => clearTimeout(timer);
   }, [cooldown]);
 
-  if (user && ['login', 'register'].includes(mode)) return <Navigate to={next} replace />;
+  // Signed in: unverified accounts go straight to the code screen, everyone else to `next`.
+  if (user && ['login', 'register'].includes(mode)) {
+    return <Navigate to={user.emailVerified === false ? '/verify-email' : next} replace />;
+  }
 
   const sendCode = async () => {
     setCodeMsg(''); setCodeInfo(''); setSending(true);
@@ -106,8 +126,10 @@ export default function AuthPages({ mode }) {
     if (Object.keys(er).length) return;
     setBusy(true);
     try {
-      if (mode === 'login') { await login(email, f.password); nav(next, { replace: true }); }
-      else if (mode === 'register') { await register(name, email, f.password); nav(next, { replace: true }); }
+      // After login/register `user` is set and the <Navigate> above picks the destination
+      // (/verify-email for unverified accounts, `next` otherwise).
+      if (mode === 'login') { await login(email, f.password); }
+      else if (mode === 'register') { await register(name, email, f.password); }
       else if (mode === 'forgot') { await api.post('/auth/password/forgot', { email }); setState('sent'); }
       else if (mode === 'reset') { await api.post('/auth/password/reset', { token, password: f.password }); setState('ok'); }
     } catch (err) { setMsg(mode === 'login' ? t('auth.err.invalid') : errMsg(err)); } finally { setBusy(false); }
