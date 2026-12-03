@@ -220,3 +220,11 @@ img { max-width: 100%; display: block; }
 .leaflet-container {
   z-index: 0;
 }
+
+/* call screen on phones: full height, name above the buttons */
+@media (max-width: 720px) {
+  .call-stage { width: 100vw; height: 100dvh; max-height: none; aspect-ratio: auto; border-radius: 0; border: 0; }
+  .call-who { padding-bottom: 150px; }
+  .call-controls { bottom: max(36px, calc(env(safe-area-inset-bottom) + 24px)); }
+  .call-stage video.local { right: 12px; bottom: 170px; width: 30%; }
+}
