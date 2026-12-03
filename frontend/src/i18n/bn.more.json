@@ -48,7 +48,8 @@
     "ctaBtn": "প্রাপ্তি রিপোর্ট করুন",
     "minAgo": "{{count}} মিনিট আগে",
     "hoursAgo": "{{count}} ঘণ্টা আগে",
-    "daysAgo": "{{count}} দিন আগে"
+    "daysAgo": "{{count}} দিন আগে",
+    "thisWeek": "+{{count}} এই সপ্তাহে"
   },
   "profile": {
     "title": "প্রোফাইল",

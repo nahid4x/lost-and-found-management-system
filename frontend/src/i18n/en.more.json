@@ -48,7 +48,8 @@
     "ctaBtn": "Report Found",
     "minAgo": "{{count}} min ago",
     "hoursAgo": "{{count}} hours ago",
-    "daysAgo": "{{count}} days ago"
+    "daysAgo": "{{count}} days ago",
+    "thisWeek": "+{{count}} this week"
   },
   "profile": {
     "title": "Profile",
