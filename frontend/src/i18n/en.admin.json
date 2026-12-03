@@ -20,7 +20,7 @@
       "recovered": "Closed or returned"
     },
     "col": {
-      "name": "Name", "email": "Email", "role": "Role", "status": "Status", "joined": "Joined", "actions": "Actions",
+      "name": "Name", "email": "Email", "role": "Role", "status": "Status", "verified": "Verified", "joined": "Joined", "actions": "Actions",
       "title": "Title", "type": "Type", "area": "Area", "owner": "Owner", "visibility": "Visibility",
       "item": "Item", "claimant": "Claimant", "finder": "Finder", "created": "Created"
     },
@@ -38,6 +38,8 @@
       "bulkText": "They are signed out immediately and cannot log in.",
       "active": "active",
       "disabled": "disabled",
+      "verified": "Verified",
+      "unverified": "Unverified",
       "deactivate": "Deactivate",
       "activate": "Activate",
       "deactTitle": "Deactivate {{name}}?",
