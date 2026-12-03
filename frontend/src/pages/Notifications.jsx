@@ -15,7 +15,8 @@ const ICON = {
   message: <MessageCircle size={20} strokeWidth={1.75} />,
   item: <Package size={20} strokeWidth={1.75} />,
 };
-const linkFor = (n) => (n.type === 'match' && n.payload?.itemId ? `/items/${n.payload.itemId}` : n.type === 'message' ? '/messages' : n.payload?.itemId && n.type === 'item' ? `/items/${n.payload.itemId}` : '/claims');
+// For a match, open the *other* party's item (the one that matched), not the viewer's own report.
+const linkFor = (n) => (n.type === 'match' && (n.payload?.otherItemId || n.payload?.itemId) ? `/items/${n.payload.otherItemId ?? n.payload.itemId}` : n.type === 'message' ? '/messages' : n.payload?.itemId && n.type === 'item' ? `/items/${n.payload.itemId}` : '/claims');
 
 function Toggle({ label, checked, onChange }) {
   return <label className="check"><input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />{label}</label>;
