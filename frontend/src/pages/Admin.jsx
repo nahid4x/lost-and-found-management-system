@@ -69,10 +69,12 @@ function Users({ ask }) {
   return (
     <Glass pad>
       <div className="row"><Field aria-label={t('admin.users.searchAria')} placeholder={t('admin.users.searchPh')} value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} style={{ minWidth: 260 }} /><span className="spacer" />{sel.size > 0 && <Button variant="danger" size="sm" onClick={bulk}>{t('admin.users.bulkBtn', { n: sel.size })}</Button>}</div>
-      {!rows ? <Skeleton h={200} /> : <div className="table-wrap"><table><thead><tr><th /><th>{t('admin.col.name')}</th><th>{t('admin.col.email')}</th><th>{t('admin.col.role')}</th><th>{t('admin.col.status')}</th><th>{t('admin.col.joined')}</th><th>{t('admin.col.actions')}</th></tr></thead><tbody>
+      {!rows ? <Skeleton h={200} /> : <div className="table-wrap"><table><thead><tr><th /><th>{t('admin.col.name')}</th><th>{t('admin.col.email')}</th><th>{t('admin.col.role')}</th><th>{t('admin.col.status')}</th><th>{t('admin.col.verified', { defaultValue: 'Verified' })}</th><th>{t('admin.col.joined')}</th><th>{t('admin.col.actions')}</th></tr></thead><tbody>
         {rows.map((u) => (
           <tr key={u.id}><td><input type="checkbox" aria-label={t('admin.select', { name: u.name })} checked={sel.has(u.id)} onChange={(e) => setSel((s) => { const n = new Set(s); e.target.checked ? n.add(u.id) : n.delete(u.id); return n; })} /></td>
-            <td>{u.name}</td><td>{u.email}</td><td><Chip kind={u.role === 'admin' ? 'verified' : 'open'}>{st(u.role)}</Chip></td><td><Chip kind={u.isActive ? 'approved' : 'rejected'}>{u.isActive ? t('admin.users.active') : t('admin.users.disabled')}</Chip></td><td>{fmtDate(u.createdAt)}</td>
+            <td>{u.name}</td><td>{u.email}</td><td><Chip kind={u.role === 'admin' ? 'verified' : 'open'}>{st(u.role)}</Chip></td><td><Chip kind={u.isActive ? 'approved' : 'rejected'}>{u.isActive ? t('admin.users.active') : t('admin.users.disabled')}</Chip></td>
+            <td><Chip kind={u.emailVerified ? 'approved' : 'open'}>{u.emailVerified ? t('admin.users.verified', { defaultValue: 'Verified' }) : t('admin.users.unverified', { defaultValue: 'Unverified' })}</Chip></td>
+            <td>{fmtDate(u.createdAt)}</td>
             <td className="row" style={{ flexWrap: 'nowrap' }}><Button size="sm" onClick={() => ask(t(u.isActive ? 'admin.users.deactTitle' : 'admin.users.reactTitle', { name: u.name }), t(u.isActive ? 'admin.users.deactText' : 'admin.users.reactText'), () => patch(u, { isActive: !u.isActive }))}>{u.isActive ? t('admin.users.deactivate') : t('admin.users.activate')}</Button>
               <Button size="sm" onClick={() => ask(t(u.role === 'admin' ? 'admin.users.demoteTitle' : 'admin.users.promoteTitle', { name: u.name }), t('admin.users.roleText'), () => patch(u, { role: u.role === 'admin' ? 'user' : 'admin' }))}>{u.role === 'admin' ? t('admin.users.demote') : t('admin.users.promote')}</Button></td></tr>
         ))}</tbody></table></div>}
