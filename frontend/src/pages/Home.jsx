@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Send, Gift, ArrowRight, Search, FileText, CircleCheck, UserRound,
-  ShoppingBag, Package,
+  Send, Gift, ArrowRight, Search, FileText, CircleCheck, Users,
+  ShoppingBag, Package, TrendingUp,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { api } from "../lib/api.js";
+import "./home-stats.css";
 
 const timeAgo = (d, t) => {
   if (!d) return "";
@@ -18,30 +19,39 @@ const timeAgo = (d, t) => {
 const toList = (res) => (Array.isArray(res) ? res : res?.items ?? []);
 const typeOf = (r) => String(r.type || r.kind || "").toLowerCase();
 
+// Smooth decorative sparkline (not real data) - colour comes from the card accent.
 function Wave({ id }) {
   return (
-    <svg className="fh-wave" viewBox="0 0 200 80" preserveAspectRatio="none" aria-hidden="true">
+    <svg className="ns-wave" viewBox="0 0 200 70" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity=".22" />
+          <stop offset="0%" stopColor="currentColor" stopOpacity=".28" />
           <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <path d="M0 62 C30 58 50 48 80 46 C110 44 130 34 160 24 C175 19 188 16 200 12 L200 80 L0 80 Z" fill={`url(#${id})`} />
-      <path className="fh-wv-line" d="M0 62 C30 58 50 48 80 46 C110 44 130 34 160 24 C175 19 188 16 200 12" />
+      <path d="M0 56 C25 54 40 40 70 40 C100 40 115 26 145 22 C168 19 185 12 200 8 L200 70 L0 70 Z" fill={`url(#${id})`} />
+      <path className="ns-wave-line" d="M0 56 C25 54 40 40 70 40 C100 40 115 26 145 22 C168 19 185 12 200 8" />
+      <circle className="ns-wave-dot" cx="198" cy="8.5" r="3" />
     </svg>
   );
 }
 
-function StatCard({ n, icon: Icon, value, label }) {
+// week = real number of new items this week (from /items/stats), shown as a trend badge.
+function StatCard({ n, icon: Icon, value, label, week, t }) {
   return (
-    <div className={`fh-stat fh-stat-${n}`}>
-      <span className="fi-stat-icon"><Icon size={22} /></span>
-      <div>
+    <div className={`ns-card ns-card-${n}`}>
+      <span className="ns-icon"><Icon size={26} /></span>
+      <div className="ns-body">
         <strong>{value}</strong>
         <span>{label}</span>
       </div>
-      <Wave id={`fhWv${n}`} />
+      {week > 0 && (
+        <span className="ns-trend">
+          <TrendingUp size={12} />
+          {t("hp.thisWeek", { count: week, defaultValue: "+{{count}} this week" })}
+        </span>
+      )}
+      <Wave id={`nsWv${n}`} />
     </div>
   );
 }
@@ -51,7 +61,7 @@ export default function Home() {
   const { t } = useTranslation();
   const [q, setQ] = useState("");
   const [recent, setRecent] = useState([]);
-  const [stats, setStats] = useState({ reports: 0, recovered: 0, looking: 0, searching: 0 });
+  const [stats, setStats] = useState({ reports: 0, recovered: 0, looking: 0, searching: 0, week: {} });
 
   useEffect(() => {
     let alive = true;
@@ -66,6 +76,7 @@ export default function Home() {
           recovered: s?.recovered ?? 0,
           looking: s?.openFound ?? 0,   // found items still looking for owners
           searching: s?.openLost ?? 0,  // lost items whose owners are still searching
+          week: s?.week ?? {},
         });
       } catch (e) {
         console.error("Home stats failed", e);
@@ -128,11 +139,11 @@ export default function Home() {
         <button type="submit">{t("hp.search")} <ArrowRight size={15} /></button>
       </form>
 
-      <section className="fh-stats">
-        <StatCard n={1} icon={FileText} value={stats.reports} label={t("hp.reports")} />
-        <StatCard n={2} icon={CircleCheck} value={stats.recovered} label={t("hp.recovered")} />
-        <StatCard n={3} icon={UserRound} value={stats.looking} label={t("hp.looking")} />
-        <StatCard n={4} icon={Search} value={stats.searching} label={t("hp.searching")} />
+      <section className="ns-grid">
+        <StatCard n={1} icon={FileText} value={stats.reports} week={stats.week.reported} label={t("hp.reports")} t={t} />
+        <StatCard n={2} icon={CircleCheck} value={stats.recovered} week={stats.week.recovered} label={t("hp.recovered")} t={t} />
+        <StatCard n={3} icon={Users} value={stats.looking} week={stats.week.openFound} label={t("hp.looking")} t={t} />
+        <StatCard n={4} icon={Search} value={stats.searching} week={stats.week.openLost} label={t("hp.searching")} t={t} />
       </section>
 
       <section className="fh-section">

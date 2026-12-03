@@ -88,14 +88,25 @@ export function createItemsApp({ env, logger, bus, redis = null, storage, matchi
   // awaitingReturn = claim approved (status "verified"), physical handover not confirmed yet.
   app.get('/stats', async (_req, res, next) => {
     try {
-      const [reported, recovered, awaitingReturn, openLost, openFound] = await Promise.all([
+      const weekAgo = new Date(Date.now() - 7 * 86_400_000);
+      const recent = { createdAt: trusted({ $gte: weekAgo }) };
+      const active = trusted({ $in: ['open', 'matched', 'claimed'] });
+      const [reported, recovered, awaitingReturn, openLost, openFound, wReported, wRecovered, wLost, wFound] = await Promise.all([
         Item.countDocuments({ hidden: false }),
         Item.countDocuments({ hidden: false, 'history.to': 'returned' }),
         Item.countDocuments({ hidden: false, status: 'verified' }),
-        Item.countDocuments({ hidden: false, type: 'lost', status: trusted({ $in: ['open', 'matched', 'claimed'] }) }),
-        Item.countDocuments({ hidden: false, type: 'found', status: trusted({ $in: ['open', 'matched', 'claimed'] }) }),
+        Item.countDocuments({ hidden: false, type: 'lost', status: active }),
+        Item.countDocuments({ hidden: false, type: 'found', status: active }),
+        // "this week" numbers for the trend badges on the Home cards
+        Item.countDocuments({ hidden: false, ...recent }),
+        Item.countDocuments({ hidden: false, history: trusted({ $elemMatch: { to: 'returned', at: { $gte: weekAgo } } }) }),
+        Item.countDocuments({ hidden: false, type: 'lost', status: active, ...recent }),
+        Item.countDocuments({ hidden: false, type: 'found', status: active, ...recent }),
       ]);
-      res.json({ reported, recovered, awaitingReturn, openLost, openFound });
+      res.json({
+        reported, recovered, awaitingReturn, openLost, openFound,
+        week: { reported: wReported, recovered: wRecovered, openLost: wLost, openFound: wFound },
+      });
     } catch (e) { next(e); }
   });
 

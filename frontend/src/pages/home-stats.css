@@ -1,0 +1,125 @@
+/* Neon analytics stat cards for the Home page (self-contained, classes prefixed "ns-") */
+
+.ns-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 28px 0 8px;
+}
+
+.ns-card {
+  --c: 56, 189, 248; /* accent rgb, overridden per card */
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 132px;
+  padding: 20px 20px 36px;
+  border-radius: 22px;
+  overflow: hidden;
+  isolation: isolate;
+  color: inherit;
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(var(--c), .20) 0%, rgba(var(--c), 0) 60%),
+    rgba(var(--c), .06);
+  border: 1px solid rgba(var(--c), .35);
+  box-shadow: 0 0 0 1px rgba(var(--c), .06) inset, 0 8px 28px rgba(var(--c), .14);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.ns-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(var(--c), .7);
+  box-shadow: 0 0 0 1px rgba(var(--c), .12) inset, 0 12px 36px rgba(var(--c), .28);
+}
+
+.ns-card-1 { --c: 56, 189, 248; }  /* Reports: cyan/blue */
+.ns-card-2 { --c: 16, 185, 129; }  /* Items recovered: emerald */
+.ns-card-3 { --c: 249, 115, 22; }  /* Looking for owners: orange */
+.ns-card-4 { --c: 168, 85, 247; }  /* Owners searching: purple */
+
+.ns-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  color: #fff;
+  background: linear-gradient(145deg, rgba(var(--c), 1), rgba(var(--c), .55));
+  box-shadow: 0 0 22px rgba(var(--c), .55), 0 0 0 5px rgba(var(--c), .14);
+  z-index: 1;
+}
+
+.ns-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  z-index: 1;
+}
+
+.ns-body strong {
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+
+.ns-body span {
+  margin-top: 6px;
+  font-size: 14px;
+  opacity: .72;
+  white-space: nowrap;
+}
+
+.ns-trend {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgb(var(--c));
+  background: rgba(var(--c), .14);
+  border: 1px solid rgba(var(--c), .35);
+}
+
+.ns-wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 56px;
+  color: rgb(var(--c));
+  z-index: 0;
+  pointer-events: none;
+}
+
+.ns-wave-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 5px rgba(var(--c), .9));
+}
+
+.ns-wave-dot {
+  fill: currentColor;
+  filter: drop-shadow(0 0 6px rgba(var(--c), 1));
+}
+
+@media (max-width: 1100px) {
+  .ns-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+  .ns-grid { grid-template-columns: 1fr; }
+  .ns-body strong { font-size: 34px; }
+}
