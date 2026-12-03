@@ -7,8 +7,6 @@ import {
 import { useTranslation } from "react-i18next";
 import { api } from "../lib/api.js";
 
-const DONE = ["resolved", "returned", "recovered", "closed", "claimed"];
-
 const timeAgo = (d, t) => {
   if (!d) return "";
   const s = Math.max(1, Math.floor((Date.now() - new Date(d).getTime()) / 1000));
@@ -19,7 +17,6 @@ const timeAgo = (d, t) => {
 
 const toList = (res) => (Array.isArray(res) ? res : res?.items ?? []);
 const typeOf = (r) => String(r.type || r.kind || "").toLowerCase();
-const isDone = (r) => DONE.includes(String(r.status || "").toLowerCase());
 
 function Wave({ id }) {
   return (
@@ -59,19 +56,28 @@ export default function Home() {
   useEffect(() => {
     let alive = true;
 
+    // Numbers come from the backend /stats endpoint (single source of truth).
+    (async () => {
+      try {
+        const s = await api.get("/items/stats");
+        if (!alive) return;
+        setStats({
+          reports: s?.reported ?? 0,
+          recovered: s?.recovered ?? 0,
+          looking: s?.openFound ?? 0,   // found items still looking for owners
+          searching: s?.openLost ?? 0,  // lost items whose owners are still searching
+        });
+      } catch (e) {
+        console.error("Home stats failed", e);
+      }
+    })();
+
+    // Recently found list is independent of the stats.
     (async () => {
       try {
         const res = await api.get("/items/?limit=50");
         if (!alive) return;
         const list = toList(res);
-
-        setStats({
-          reports: list.length,
-          recovered: list.filter(isDone).length,
-          looking: list.filter((r) => typeOf(r) === "found" && !isDone(r)).length,
-          searching: list.filter((r) => typeOf(r) === "lost" && !isDone(r)).length,
-        });
-
         setRecent(
           list
             .filter((r) => typeOf(r) === "found")
