@@ -84,15 +84,18 @@ export function createItemsApp({ env, logger, bus, redis = null, storage, matchi
   const canSee = (i, u) => !i.hidden || u?.role === 'admin' || u?.id === i.owner;
 
   // ---------- Public ----------
+  // recovered      = items whose handover was confirmed ("Mark as returned"), even if they were closed afterwards.
+  // awaitingReturn = claim approved (status "verified"), physical handover not confirmed yet.
   app.get('/stats', async (_req, res, next) => {
     try {
-      const [reported, recovered, openLost, openFound] = await Promise.all([
+      const [reported, recovered, awaitingReturn, openLost, openFound] = await Promise.all([
         Item.countDocuments({ hidden: false }),
         Item.countDocuments({ hidden: false, 'history.to': 'returned' }),
+        Item.countDocuments({ hidden: false, status: 'verified' }),
         Item.countDocuments({ hidden: false, type: 'lost', status: trusted({ $in: ['open', 'matched', 'claimed'] }) }),
         Item.countDocuments({ hidden: false, type: 'found', status: trusted({ $in: ['open', 'matched', 'claimed'] }) }),
       ]);
-      res.json({ reported, recovered, openLost, openFound });
+      res.json({ reported, recovered, awaitingReturn, openLost, openFound });
     } catch (e) { next(e); }
   });
 
