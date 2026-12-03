@@ -6,9 +6,9 @@ behind an Nginx gateway, with a React glassmorphism frontend.
 
 ## Features
 
-* **Reports & search** — report lost or found items with photos. The search bar has live text search plus three
-  dropdown filters: *category* (all categories as chips), *date range* (from / to) and *Near me* (radius 1, 2, 5, 10,
-  25 or 50 km after the browser shares the location). Filters live in the URL, so a filtered list can be shared or reloaded.
+* **Reports & search** — report lost or found items with photos. The search bar has live text search plus
+  a *category* dropdown, *from* and *to* date fields, and a *Near me* dropdown (radius 1, 2, 5, 10,
+  25 or 50 km around the browser location). Filters live in the URL, so a filtered list can be shared or reloaded.
 * **Matching** — explainable match suggestions with a "Why?" breakdown for every score.
 * **Claims** — private ownership verification with audit log, approval and return tracking.
 * **Chat & calls** — real-time chat with avatars, typing and read state, **reply to a message** (quoted reply),
@@ -147,7 +147,7 @@ docs/SECURITY_AUDIT.md          verification evidence, gaps, residual risks
 * *"Invalid environment configuration"* — read the listed variables; regenerate with `./scripts/init-env.sh` on a fresh checkout.
 * *Uploads fail* — Cloudinary credentials missing/incorrect (Items/Claims logs show the error, never the secret).
 * *Calls connect on Wi-Fi but not on mobile data* — configure TURN (above).
-* *"Near me → Use location" does nothing* — allow **Location** for the site in the browser (lock icon next to the address),
+* *"Near me" does nothing* — allow **Location** for the site in the browser (lock icon next to the address),
   and turn on Windows/macOS location services. Geolocation only works on `https://` or `localhost`.
 * *Voice typing button does not appear or does not hear you* — it needs a browser with speech recognition (Chrome / Edge)
   and microphone permission for the site.
