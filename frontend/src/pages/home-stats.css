@@ -3,10 +3,15 @@
 .ns-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin: 28px 0 8px;
+  gap: 14px;
+  margin: 28px 0 40px;
+  padding: 12px;
+  border-radius: 28px;
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .25);
+  backdrop-filter: blur(8px);
 }
-
 .ns-card {
   --c: 56, 189, 248; /* accent rgb, overridden per card */
   position: relative;
