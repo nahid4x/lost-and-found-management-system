@@ -19,13 +19,20 @@ export const searchSchema = pagination.extend({
 
 const EARTH_KM = 6378.1;
 
+/** `to` arrives as a calendar day (parsed to 00:00Z); include that whole day. Times with a clock part are kept as given. */
+const endOfDay = (d) => {
+  const e = new Date(d);
+  if (e.getTime() % 86400000 === 0) e.setUTCHours(23, 59, 59, 999);
+  return e;
+};
+
 /** Pure query builder: every user value is already typed by zod; operators are marked trusted() on purpose. */
 export function buildFilter(q) {
   const f = { hidden: false };
   f.status = q.status ?? trusted({ $in: ['open', 'matched', 'claimed'] });
   if (q.type) f.type = q.type;
   if (q.category) f.category = q.category;
-  if (q.from || q.to) f.date = trusted({ ...(q.from ? { $gte: q.from } : {}), ...(q.to ? { $lte: q.to } : {}) });
+  if (q.from || q.to) f.date = trusted({ ...(q.from ? { $gte: q.from } : {}), ...(q.to ? { $lte: endOfDay(q.to) } : {}) });
   if (q.q) f.$text = trusted({ $search: q.q });
   if (q.lat !== undefined) f.location = trusted({ $geoWithin: { $centerSphere: [[q.lng, q.lat], (q.radiusKm ?? 10) / EARTH_KM] } });
   return f;
