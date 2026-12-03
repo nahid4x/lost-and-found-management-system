@@ -19,25 +19,34 @@ const timeAgo = (d, t) => {
 const toList = (res) => (Array.isArray(res) ? res : res?.items ?? []);
 const typeOf = (r) => String(r.type || r.kind || "").toLowerCase();
 
-// Smooth decorative sparkline (not real data) - colour comes from the card accent.
-function Wave({ id }) {
+// Real data: new items per day for the last 7 days (from /items/stats). Hover a point to see the day.
+function Spark({ id, series, days }) {
+  const data = series?.length > 1 ? series : [0, 0, 0, 0, 0, 0, 0];
+  const W = 300, H = 60, padX = 10;
+  const max = Math.max(1, ...data);
+  const pts = data.map((v, i) => [padX + (i / (data.length - 1)) * (W - padX * 2), H - 10 - (v / max) * (H - 28)]);
+  const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
   return (
-    <svg className="ns-wave" viewBox="0 0 200 70" preserveAspectRatio="none" aria-hidden="true">
+    <svg className="ns-wave" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity=".28" />
+          <stop offset="0%" stopColor="currentColor" stopOpacity=".35" />
           <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <path d="M0 56 C25 54 40 40 70 40 C100 40 115 26 145 22 C168 19 185 12 200 8 L200 70 L0 70 Z" fill={`url(#${id})`} />
-      <path className="ns-wave-line" d="M0 56 C25 54 40 40 70 40 C100 40 115 26 145 22 C168 19 185 12 200 8" />
-      <circle className="ns-wave-dot" cx="198" cy="8.5" r="3" />
+      <path d={`${line} L${W - padX} ${H} L${padX} ${H} Z`} fill={`url(#${id})`} />
+      <path className="ns-wave-line" d={line} />
+      {pts.map(([x, y], i) => (
+        <circle key={i} className={i === pts.length - 1 ? "ns-pt ns-pt-last" : "ns-pt"} cx={x} cy={y} r={i === pts.length - 1 ? 4 : 2.6}>
+          <title>{`${days?.[i] ?? ""}: ${data[i]}`}</title>
+        </circle>
+      ))}
     </svg>
   );
 }
 
 // week = real number of new items this week (from /items/stats), shown as a trend badge.
-function StatCard({ n, icon: Icon, value, label, week, t }) {
+function StatCard({ n, icon: Icon, value, label, week, series, days, t }) {
   return (
     <div className={`ns-card ns-card-${n}`}>
       <span className="ns-icon"><Icon size={26} /></span>
@@ -51,7 +60,7 @@ function StatCard({ n, icon: Icon, value, label, week, t }) {
           {t("hp.thisWeek", { count: week, defaultValue: "+{{count}} this week" })}
         </span>
       )}
-      <Wave id={`nsWv${n}`} />
+      <Spark id={`nsWv${n}`} series={series} days={days} />
     </div>
   );
 }
@@ -61,7 +70,7 @@ export default function Home() {
   const { t } = useTranslation();
   const [q, setQ] = useState("");
   const [recent, setRecent] = useState([]);
-  const [stats, setStats] = useState({ reports: 0, recovered: 0, looking: 0, searching: 0, week: {} });
+  const [stats, setStats] = useState({ reports: 0, recovered: 0, looking: 0, searching: 0, week: {}, daily: {} });
 
   useEffect(() => {
     let alive = true;
@@ -77,6 +86,7 @@ export default function Home() {
           looking: s?.openFound ?? 0,   // found items still looking for owners
           searching: s?.openLost ?? 0,  // lost items whose owners are still searching
           week: s?.week ?? {},
+          daily: s?.daily ?? {},
         });
       } catch (e) {
         console.error("Home stats failed", e);
@@ -140,10 +150,10 @@ export default function Home() {
       </form>
 
       <section className="ns-grid">
-        <StatCard n={1} icon={FileText} value={stats.reports} week={stats.week.reported} label={t("hp.reports")} t={t} />
-        <StatCard n={2} icon={CircleCheck} value={stats.recovered} week={stats.week.recovered} label={t("hp.recovered")} t={t} />
-        <StatCard n={3} icon={Users} value={stats.looking} week={stats.week.openFound} label={t("hp.looking")} t={t} />
-        <StatCard n={4} icon={Search} value={stats.searching} week={stats.week.openLost} label={t("hp.searching")} t={t} />
+        <StatCard n={1} icon={FileText} value={stats.reports} week={stats.week.reported} series={stats.daily.reported} days={stats.daily.days} label={t("hp.reports")} t={t} />
+        <StatCard n={2} icon={CircleCheck} value={stats.recovered} week={stats.week.recovered} series={stats.daily.recovered} days={stats.daily.days} label={t("hp.recovered")} t={t} />
+        <StatCard n={3} icon={Users} value={stats.looking} week={stats.week.openFound} series={stats.daily.openFound} days={stats.daily.days} label={t("hp.looking")} t={t} />
+        <StatCard n={4} icon={Search} value={stats.searching} week={stats.week.openLost} series={stats.daily.openLost} days={stats.daily.days} label={t("hp.searching")} t={t} />
       </section>
 
       <section className="fh-section">

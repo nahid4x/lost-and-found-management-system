@@ -103,9 +103,25 @@ export function createItemsApp({ env, logger, bus, redis = null, storage, matchi
         Item.countDocuments({ hidden: false, type: 'lost', status: active, ...recent }),
         Item.countDocuments({ hidden: false, type: 'found', status: active, ...recent }),
       ]);
+      // new items per day for the last 7 days (UTC days), used by the Home card charts
+      const start = new Date(); start.setUTCHours(0, 0, 0, 0); start.setUTCDate(start.getUTCDate() - 6);
+      const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(start); d.setUTCDate(start.getUTCDate() + i); return d.toISOString().slice(0, 10); });
+      const fmt = (field) => ({ $dateToString: { format: '%Y-%m-%d', date: field } });
+      const [made, back] = await Promise.all([
+        Item.aggregate([{ $match: { hidden: false, createdAt: { $gte: start } } }, { $group: { _id: { d: fmt('$createdAt'), t: '$type' }, n: { $sum: 1 } } }]),
+        Item.aggregate([{ $match: { hidden: false } }, { $unwind: '$history' }, { $match: { 'history.to': 'returned', 'history.at': { $gte: start } } }, { $group: { _id: fmt('$history.at'), n: { $sum: 1 } } }]),
+      ]);
+      const perDay = (pick) => days.map((d) => made.filter((r) => r._id.d === d && pick(r)).reduce((a, r) => a + r.n, 0));
       res.json({
         reported, recovered, awaitingReturn, openLost, openFound,
         week: { reported: wReported, recovered: wRecovered, openLost: wLost, openFound: wFound },
+        daily: {
+          days,
+          reported: perDay(() => true),
+          openLost: perDay((r) => r._id.t === 'lost'),
+          openFound: perDay((r) => r._id.t === 'found'),
+          recovered: days.map((d) => back.find((r) => r._id === d)?.n ?? 0),
+        },
       });
     } catch (e) { next(e); }
   });
