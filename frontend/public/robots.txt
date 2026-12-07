@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /api/
+Disallow: /socket.io/
+Disallow: /settings
+
+Sitemap: https://findit.dev.cv/sitemap.xml
