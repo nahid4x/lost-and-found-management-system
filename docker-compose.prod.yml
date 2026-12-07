@@ -5,7 +5,7 @@
 services:
   gateway:
     volumes:
-      - /etc/letsencrypt/live/${APP_DOMAIN:?set APP_DOMAIN}:/certs:ro
+      - ./certs:/certs:ro
     restart: always
     mem_limit: 256m
   auth:     { restart: always, mem_limit: 512m, environment: { NODE_ENV: production, LOG_LEVEL: warn } }
