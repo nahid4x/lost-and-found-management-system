@@ -1,0 +1,27 @@
+# FindIt
+
+> FindIt is a secure, real-time lost-and-found platform. Users report lost or found items with photos, get explainable AI-style match suggestions, verify ownership privately, chat and call inside the app, and close the case.
+
+## Main pages
+
+- [Home / Browse items](https://findit.dev.cv/): search lost and found reports by keyword, category, date and distance
+- [Register](https://findit.dev.cv/register): create an account
+- [Login](https://findit.dev.cv/login): sign in
+
+## Key features
+
+- Report lost or found items with photos
+- Search with category, date range and "Near me" radius filters
+- Match suggestions with a "Why?" score breakdown
+- Private ownership verification with audit log
+- Real-time chat and in-app calls
+- English and Bangla (বাংলা) interface
+
+## Source code
+
+- [GitHub repository](https://github.com/nahid4x/lost-and-found-management-system)
+
+## Notes
+
+- Exact locations and contact details are never public; public views show only an approximate (~1 km) location.
+- Account, admin and API pages are private and should not be crawled.
